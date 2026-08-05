@@ -1,24 +1,25 @@
 import { loadProducts, loadProductsFetch } from '../data/products.js';
 import { renderOrderSummary } from './checkout/orderSummary.js';
 import { renderPaymentSummary } from './checkout/paymentSummary.js';
-import { loadCart } from '../data/cart.js';
+import { loadCart, calculateCartQuantity } from '../data/cart.js';
+
+function updateCheckoutHeader() {
+    document.querySelector('.js-return-to-home-link').innerHTML =
+        `${calculateCartQuantity()} items`;
+}
 
 async function loadPage(){
     try{
         await loadProductsFetch();
+        await loadCart();
 
-        await new Promise((resolve) =>{
-            loadCart(() => {
-                resolve();
-            });
-        });
+        renderOrderSummary();
+        renderPaymentSummary();
+        updateCheckoutHeader();
         
     } catch (error) {
         console.log('Unexpected error. Please try again later.');
     }
-    
-    renderOrderSummary();
-    renderPaymentSummary();
 }
 loadPage();
 /*

@@ -1,35 +1,58 @@
-import {cart, addToCart} from '../data/cart.js';
-import {products, loadProducts} from '../data/products.js';
+import {cart, addToCart, loadCart, calculateCartQuantity} from '../data/cart.js';
+import {
+    products,
+    loadProductsFetch,
+    Product,
+    Clothing
+} from "../data/products.js";
 import {formatCurrency} from './utils/money.js';
 
-loadProducts(renderProductsGrid);
+async function loadPage() {
+  try {
+    await loadProductsFetch();
+    await loadCart();
 
-function renderProductsGrid() {
+    renderProductsGrid(products);
+
+    updateCartQuantity();
+  } catch (error) {
+    console.log("Unexpected error. Please try again later.");
+  }
+}
+
+loadPage();
+
+function updateCartQuantity() {
+    document.querySelector('.js-cart-quantity')
+    .innerHTML = calculateCartQuantity();
+}
+
+function renderProductsGrid(productsToRender) {
 
   let productsHTML = '';
 
-  products.forEach((products)=>{
+  productsToRender.forEach((product) => {
       productsHTML += `
           <div class="product-container">
             <div class="product-image-container">
               <img class="product-image"
-                src="${products.image}">
+                src="${product.image}">
             </div>
 
             <div class="product-name limit-text-to-2-lines">
-            ${products.name}
+            ${product.name}
             </div>
 
             <div class="product-rating-container">
               <img class="product-rating-stars"
-                src="${products.getStarURL()}">
+                src="${product.getStarURL()}">
               <div class="product-rating-count link-primary">
-                ${products.rating.count}
+                ${product.rating.count}
               </div>
             </div>
 
             <div class="product-price">
-              ${products.getPrice()}
+              ${product.getPrice()}
             </div>
 
             <div class="product-quantity-container">
@@ -47,7 +70,7 @@ function renderProductsGrid() {
               </select>
             </div>
 
-            ${products.extraInfoHTML()}
+            ${product.extraInfoHTML()}
 
             <div class="product-spacer"></div>
 
@@ -58,7 +81,7 @@ function renderProductsGrid() {
 
             <button class="add-to-cart-button 
             button-primary js-add-to-cart"
-            data-product-id="${products.id}">
+            data-product-id="${product.id}">
               Add to Cart
             </button>
           </div>
@@ -68,25 +91,61 @@ function renderProductsGrid() {
 
   document.querySelector('.js-products-grid').innerHTML = productsHTML;
 
-  function updateCartQuantity() {
-      let cartQuantity = 0;
-
-      cart.forEach((cartItem) => {
-          cartQuantity += cartItem.quantity;
-      });
-
-      document.querySelector('.js-cart-quantity')
-      .innerHTML = cartQuantity;
-  }
-
   document.querySelectorAll('.js-add-to-cart')
       .forEach((button) => {
-          button.addEventListener('click',() => {
+          button.addEventListener('click', async () => {
               const productId=button.dataset.productId;
 
-              addToCart(productId);
+              await addToCart(productId);
               updateCartQuantity();
               
           });
       });
 }
+
+const searchBar = document.querySelector(".js-search-bar");
+
+let timeoutId;
+
+searchBar.addEventListener("input", () => {
+    clearTimeout(timeoutId);
+
+    timeoutId = setTimeout(async () => {
+        try {
+            const query = searchBar.value;
+
+            const response = await fetch(
+                `http://localhost:3000/products/search?query=${encodeURIComponent(query)}`
+            );
+
+            const searchResults = await response.json();
+
+            const formattedProducts = searchResults.map((productDetails) => {
+              // Convert backend fields to the format expected by Product
+              const formattedProduct = {
+                  id: productDetails.id,
+                  image: productDetails.image,
+                  name: productDetails.name,
+                  rating: {
+                      stars: productDetails.rating_stars,
+                      count: productDetails.rating_count
+                  },
+                  priceCents: productDetails.price_cents,
+                  type: productDetails.type,
+                  sizeChartLink: productDetails.size_chart_link
+              };
+
+              if (formattedProduct.type === "clothing") {
+                  return new Clothing(formattedProduct);
+              }
+
+              return new Product(formattedProduct);
+          });
+
+          renderProductsGrid(formattedProducts);
+
+        } catch (error) {
+            console.error("Search failed:", error);
+        }
+    }, 300);
+});

@@ -1,10 +1,7 @@
-export const orders =JSON.parse(localStorage.getItem('orders')) || [];
+export let orders = [];
 
-export function addOrder(order){
-    orders.unshift(order);
-    saveToStorage();
-}
+export async function loadOrders() {
+    const response = await fetch("http://localhost:3000/orders/1");
 
-function saveToStorage(){
-    localStorage.setItem('orders',JSON.stringify('orders'));
+    orders = await response.json();
 }

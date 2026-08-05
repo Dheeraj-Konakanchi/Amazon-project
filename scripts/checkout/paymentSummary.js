@@ -1,24 +1,27 @@
-import {cart} from "../../data/cart.js";
+import {cart, calculateCartQuantity} from "../../data/cart.js";
 import {getProduct} from "../../data/products.js"
 import { getDeliveryOption } from "../../data/deliveryOptions.js";
 import { formatCurrency } from "../utils/money.js";
-import { addOrder } from "../../data/orders.js";
 
 export function renderPaymentSummary(){
     let productPriceCents = 0;
     let shippingPriceCents = 0;
 
     cart.forEach((cartItem) =>{
-        const product = getProduct(cartItem.productId);
-        productPriceCents += product.priceCents * cartItem.quantity;
 
-        const deliveryOption = getDeliveryOption(cartItem.deliveryOptionId);
-        shippingPriceCents += deliveryOption.priceCents;
+      const product = getProduct(cartItem.productId);
+      console.log(product);
+
+      productPriceCents += product.priceCents * cartItem.quantity;
+
+      const deliveryOption = getDeliveryOption(cartItem.deliveryOptionId);
+      shippingPriceCents += deliveryOption.priceCents;
     });
 
     const totalBeforeTaxCents = productPriceCents + shippingPriceCents;
     const taxCents = totalBeforeTaxCents * 0.1;
     const totalCents = totalBeforeTaxCents + taxCents;
+    let totalItems = calculateCartQuantity();
 
     const paymentSummaryHTML = `
         <div class="payment-summary-title">
@@ -26,7 +29,7 @@ export function renderPaymentSummary(){
           </div>
 
           <div class="payment-summary-row">
-            <div>Items (3):</div>
+            <div>Items (${totalItems}):</div>
             <div class="payment-summary-money">$${formatCurrency(productPriceCents)}</div>
           </div>
 
@@ -61,19 +64,22 @@ export function renderPaymentSummary(){
 
     document.querySelector('.js-place-order')
       .addEventListener('click',async () =>{
+
+        console.log("Place Order button clicked");
+
         try {
-          const response = await fetch('https://supersimplebackend.dev/orders',{
+          const response = await fetch('http://localhost:3000/orders',{
             method: 'POST',
             headers: {
               'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-              cart: cart
+              user_id: 1
             })
           });
 
-          const order = await response.json();
-          addOrder(order);
+          const data = await response.json();
+          console.log(data);
 
         } catch (error) {
           console.log('Unexpected error. Try again later.');

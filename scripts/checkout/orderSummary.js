@@ -1,4 +1,4 @@
-import {cart, removeFromCart, updateDeliveryOption} from '../../data/cart.js';
+import {cart, loadCart, removeFromCart, updateDeliveryOption, calculateCartQuantity} from '../../data/cart.js';
 import {products, getProduct} from '../../data/products.js';
 import {formatCurrency} from '../utils/money.js';
 import dayjs from 'https://unpkg.com/supersimpledev@8.5.0/dayjs/esm/index.js';
@@ -117,26 +117,53 @@ export function renderOrderSummary() {
 
     document.querySelectorAll('.js-delete-link')
         .forEach((link) => {
-            link.addEventListener('click', () => {
+            link.addEventListener('click', async () => {
                 const productId = link.dataset.productId;
-                removeFromCart(productId);
-                
-                const container = document.querySelector(
-                    `.js-cart-item-container-${productId}`
-                )
-                container.remove();
 
-                renderPaymentSummary();
+                const response = await fetch(`http://localhost:3000/cart/1/${productId}`, {
+                    method: "DELETE"
+                });
+
+                if(response.ok){
+                    await loadCart();
+
+                    renderOrderSummary();
+                    renderPaymentSummary();
+                    document.querySelector('.js-return-to-home-link').innerHTML =
+                        `${calculateCartQuantity()} items`;
+                }else {
+                    alert("Failed to delete product.");
+                }
+                
             });
         });
 
     document.querySelectorAll('.js-delivery-option')
         .forEach((element) => {
-            element.addEventListener('click', () => {
+            element.addEventListener('click', async () => {
+
                 const {productId, deliveryOptionId} = element.dataset;
-                updateDeliveryOption(productId, deliveryOptionId);
-                renderOrderSummary();
-                renderPaymentSummary();
+
+                const response = await fetch("http://localhost:3000/cart/delivery-option", {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        user_id: 1,
+                        product_id: productId,
+                        delivery_option_id: deliveryOptionId
+                    })
+                });
+
+                if(response.ok) {
+                    await loadCart();                    
+
+                    renderOrderSummary();
+                    renderPaymentSummary();
+                }else {
+                    alert("Failed to update delivery option.");
+                }
             });
         });
 }

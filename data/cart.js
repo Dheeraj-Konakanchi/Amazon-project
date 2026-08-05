@@ -17,28 +17,33 @@ function saveTostorage() {
     localStorage.setItem('cart',JSON.stringify(cart));
 }
 
-export function addToCart(productId){
-    let matchingItem;
+export async function addToCart(productId){
+    console.log("addToCart called", productId);
+    console.log("Sending request...");
 
-    cart
-    .forEach((cartItem) => {
-        if(productId === cartItem.productId){
-            matchingItem = cartItem;
-        }
+    const response = await fetch("http://localhost:3000/cart", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            user_id: 1,
+            product_id: productId,
+            quantity: 1,
+            delivery_option_id: "1"
+        })
     });
 
-    if(matchingItem){
-        matchingItem.quantity += 1;
-    }
-    else{
-        cart.push({
-        productId: productId,
-        quantity: 1,
-        deliveryOptionId: '1'
-        });
-    }
+    console.log(response.status);
+    console.log(response.ok);
 
-    saveTostorage();
+    console.log("Request completed");
+
+    const data = await response.json();
+    console.log(data);
+
+    await loadCart();
+    
 }
 
 export function removeFromCart(productId){
@@ -70,14 +75,21 @@ export function updateDeliveryOption(productId, deliveryOptionId){
     saveTostorage();
 }
 
-export function loadCart(fun) {
-  const xhr = new XMLHttpRequest();
+export async function loadCart() {
 
-  xhr.addEventListener('load',() => {
-    console.log(xhr.response);
-    fun();
-  });
+    const response = await fetch("http://localhost:3000/cart/1");
 
-  xhr.open('GET', 'https://supersimplebackend.dev/cart');
-  xhr.send();
+    cart = await response.json();
+
+    console.log(cart);
+}
+
+export function calculateCartQuantity() {
+    let totalItems = 0;
+
+    cart.forEach((cartItem) => {
+        totalItems += cartItem.quantity;
+    });
+
+    return totalItems;
 }

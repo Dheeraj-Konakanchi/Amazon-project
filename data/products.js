@@ -12,7 +12,7 @@ export function getProduct(productId) {
   return matchingProduct;
 }
 
-class Product {
+export class Product {
   id;
   image;
   name;
@@ -40,7 +40,7 @@ class Product {
   }
 }
 
-class Clothing extends Product{
+export class Clothing extends Product{
   sizeChartLink;
 
   constructor(productDetails){
@@ -62,7 +62,7 @@ export let products = [];
 
 export function loadProductsFetch(){
   const promise = fetch(
-    'https://supersimplebackend.dev/products'
+    "http://localhost:3000/products"
   ).then((response) => {
     return response.json();
   }).then((productsData) => {
@@ -75,7 +75,7 @@ export function loadProductsFetch(){
 
     console.log('load products');
   }).catch((error) => {
-    console.log('Unexpected error. Please try again later.');
+    console.error(error);
   });
 
   return promise;
