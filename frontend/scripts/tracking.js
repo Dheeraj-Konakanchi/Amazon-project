@@ -1,5 +1,6 @@
 import { formatDate } from "./utils/date.js";
 import { cart, loadCart, calculateCartQuantity } from "../data/cart.js";
+import { API_URL } from "../config.js";
 
 const token = localStorage.getItem("token");
 
@@ -26,7 +27,7 @@ async function loadPage() {
 
     
         const response = await fetch(
-            `http://localhost:3000/order-items/${orderId}`,
+            `${API_URL}/order-items/${orderId}`,
             {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("token")}`

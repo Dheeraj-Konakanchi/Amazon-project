@@ -1,4 +1,5 @@
 import { formatCurrency } from "../scripts/utils/money.js";
+import { API_URL } from "../config.js";
 
 export function getProduct(productId) {
   let matchingProduct;
@@ -62,7 +63,7 @@ export let products = [];
 
 export function loadProductsFetch(){
   const promise = fetch(
-    "http://localhost:3000/products"
+    `${API_URL}/products`
   ).then((response) => {
     return response.json();
   }).then((productsData) => {

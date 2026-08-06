@@ -1,0 +1,1 @@
+export const API_URL = "https://amazon-backend-xn0v.onrender.com";

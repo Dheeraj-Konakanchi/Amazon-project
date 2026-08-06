@@ -2,6 +2,7 @@ import { orders, loadOrders } from "../data/orders.js";
 import { formatCurrency } from "./utils/money.js";
 import { formatDate } from "./utils/date.js";
 import { cart, loadCart } from "../data/cart.js";
+import { API_URL } from "../config.js";
 
 const token = localStorage.getItem("token");
 
@@ -38,7 +39,7 @@ async function renderOrders() {
 
     for (const order of orders) {
         const response = await fetch(
-            `http://localhost:3000/order-items/${order.order_id}`,
+            `${API_URL}/order-items/${order.order_id}`,
             {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem("token")}`

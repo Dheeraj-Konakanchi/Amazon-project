@@ -2,6 +2,7 @@ import {cart, calculateCartQuantity} from "../../data/cart.js";
 import {getProduct} from "../../data/products.js"
 import { getDeliveryOption } from "../../data/deliveryOptions.js";
 import { formatCurrency } from "../utils/money.js";
+import { API_URL } from "../../config.js";
 
 export function renderPaymentSummary(){
     let productPriceCents = 0;
@@ -68,7 +69,7 @@ export function renderPaymentSummary(){
         console.log("Place Order button clicked");
 
         try {
-          const response = await fetch('http://localhost:3000/orders',{
+          const response = await fetch(`${API_URL}/orders`,{
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

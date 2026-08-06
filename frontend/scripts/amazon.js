@@ -6,6 +6,7 @@ import {
     Clothing
 } from "../data/products.js";
 import {formatCurrency} from './utils/money.js';
+import { API_URL } from "../config.js";
 
 const token = localStorage.getItem("token");
 
@@ -127,7 +128,7 @@ searchBar.addEventListener("input", () => {
             const query = searchBar.value;
 
             const response = await fetch(
-                `http://localhost:3000/products/search?query=${encodeURIComponent(query)}`
+                `${API_URL}/products/search?query=${encodeURIComponent(query)}`
             );
 
             const searchResults = await response.json();

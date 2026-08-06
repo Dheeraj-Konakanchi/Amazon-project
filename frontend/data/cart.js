@@ -1,4 +1,5 @@
 export let cart = JSON.parse(localStorage.getItem('cart'));
+import { API_URL } from "../config.js";
 
 if(!cart){
     cart = [{
@@ -21,7 +22,7 @@ export async function addToCart(productId){
     console.log("addToCart called", productId);
     console.log("Sending request...");
 
-    const response = await fetch("http://localhost:3000/cart", {
+    const response = await fetch(`${API_URL}/cart`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -77,7 +78,7 @@ export function updateDeliveryOption(productId, deliveryOptionId){
 
 export async function loadCart() {
 
-    const response = await fetch("http://localhost:3000/cart", {
+    const response = await fetch(`${API_URL}/cart`, {
         headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`
         }
