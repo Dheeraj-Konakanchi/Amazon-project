@@ -1,16 +1,16 @@
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const connection = require("./database");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-require("dotenv").config();
 
 console.log("JWT_SECRET =", process.env.JWT_SECRET);
 
 const app = express();
 
 app.use(cors());
-
 app.use(express.json());
 
 const deliveryOptions = [
