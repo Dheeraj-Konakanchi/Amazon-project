@@ -19,7 +19,7 @@ signInButton.addEventListener("click", async () => {
     if (response.ok) {
         localStorage.setItem("token", data.token);
 
-        window.location.href = "amazon.html";
+        window.location.href = "index.html";
     } else {
         alert(data.message);
     }
