@@ -120,9 +120,15 @@ export function renderOrderSummary() {
             link.addEventListener('click', async () => {
                 const productId = link.dataset.productId;
 
-                const response = await fetch(`http://localhost:3000/cart/1/${productId}`, {
-                    method: "DELETE"
-                });
+                const response = await fetch(
+                    `http://localhost:3000/cart/${productId}`,
+                    {
+                        method: "DELETE",
+                        headers: {
+                            Authorization: `Bearer ${localStorage.getItem("token")}`
+                        }
+                    }
+                );
 
                 if(response.ok){
                     await loadCart();
@@ -147,10 +153,10 @@ export function renderOrderSummary() {
                 const response = await fetch("http://localhost:3000/cart/delivery-option", {
                     method: "PUT",
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${localStorage.getItem("token")}`
                     },
                     body: JSON.stringify({
-                        user_id: 1,
                         product_id: productId,
                         delivery_option_id: deliveryOptionId
                     })

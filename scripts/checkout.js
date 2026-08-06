@@ -3,6 +3,18 @@ import { renderOrderSummary } from './checkout/orderSummary.js';
 import { renderPaymentSummary } from './checkout/paymentSummary.js';
 import { loadCart, calculateCartQuantity } from '../data/cart.js';
 
+const token = localStorage.getItem("token");
+
+if (!token) {
+    window.location.replace("login.html");
+}
+
+window.addEventListener("pageshow", () => {
+    if (!localStorage.getItem("token")) {
+        window.location.replace("login.html");
+    }
+});
+
 function updateCheckoutHeader() {
     document.querySelector('.js-return-to-home-link').innerHTML =
         `${calculateCartQuantity()} items`;

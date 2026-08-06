@@ -3,6 +3,18 @@ import { formatCurrency } from "./utils/money.js";
 import { formatDate } from "./utils/date.js";
 import { cart, loadCart } from "../data/cart.js";
 
+const token = localStorage.getItem("token");
+
+if (!token) {
+    window.location.replace("login.html");
+}
+
+window.addEventListener("pageshow", () => {
+    if (!localStorage.getItem("token")) {
+        window.location.replace("login.html");
+    }
+});
+
 async function loadPage() {
     await loadCart();
 
@@ -26,7 +38,12 @@ async function renderOrders() {
 
     for (const order of orders) {
         const response = await fetch(
-            `http://localhost:3000/order-items/${order.order_id}`
+            `http://localhost:3000/order-items/${order.order_id}`,
+            {
+                headers: {
+                    Authorization: `Bearer ${localStorage.getItem("token")}`
+                }
+            }
         );
 
         const orderItems = await response.json();

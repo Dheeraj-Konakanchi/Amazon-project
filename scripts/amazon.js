@@ -7,6 +7,18 @@ import {
 } from "../data/products.js";
 import {formatCurrency} from './utils/money.js';
 
+const token = localStorage.getItem("token");
+
+if (!token) {
+    window.location.replace("login.html");
+}
+
+window.addEventListener("pageshow", () => {
+    if (!localStorage.getItem("token")) {
+        window.location.replace("login.html");
+    }
+});
+
 async function loadPage() {
   try {
     await loadProductsFetch();
@@ -148,4 +160,13 @@ searchBar.addEventListener("input", () => {
             console.error("Search failed:", error);
         }
     }, 300);
+});
+
+const logoutButton = document.querySelector(".js-logout");
+
+logoutButton.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    localStorage.removeItem("token");
+    window.location.replace("login.html");
 });

@@ -1,6 +1,11 @@
 const express = require("express");
 const cors = require("cors");
 const connection = require("./database");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+require("dotenv").config();
+
+console.log("JWT_SECRET =", process.env.JWT_SECRET);
 
 const app = express();
 
@@ -22,6 +27,28 @@ const deliveryOptions = [
         deliveryDays: 1
     }
 ];
+
+function authenticateToken(req, res, next) {
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.split(" ")[1];
+
+    if (!token) {
+        return res.status(401).json({
+            message: "Access denied."
+        });
+    }
+
+    jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+        if (err) {
+            return res.status(403).json({
+                message: "Invalid token."
+            });
+        }
+
+        req.user = user;
+        next();
+    });
+}
 
 app.get("/", (req, res) => {
   res.send("Welcome to Amazon Project");
@@ -70,8 +97,8 @@ app.get("/products", (req, res) => {
   );
 });
 
-app.get("/cart/:user_id", (req, res) => {
-    const user_id = req.params.user_id;
+app.get("/cart", authenticateToken, (req, res) => {
+    const user_id = req.user.user_id;
 
     connection.query(
         `SELECT
@@ -105,9 +132,11 @@ app.get("/cart/:user_id", (req, res) => {
     )
 });
 
-app.post('/cart', (req, res) => {
+app.post('/cart',authenticateToken, (req, res) => {
 
-    const { user_id, product_id, quantity, delivery_option_id } = req.body;
+    const user_id = req.user.user_id;
+
+    const { product_id, quantity, delivery_option_id } = req.body;
 
     connection.query(
         `SELECT * FROM cart
@@ -179,8 +208,8 @@ app.post('/cart', (req, res) => {
 
 });
 
-app.delete("/cart/:user_id/:product_id",(req, res) => {
-    const user_id = req.params.user_id;
+app.delete("/cart/:product_id", authenticateToken, (req, res) => {
+    const user_id = req.user.user_id;
     const product_id = req.params.product_id;
 
     connection.query(
@@ -205,8 +234,9 @@ app.delete("/cart/:user_id/:product_id",(req, res) => {
     )
 });
 
-app.put("/cart/delivery-option",(req ,res) => {
-    const {user_id, product_id, delivery_option_id} = req.body;
+app.put("/cart/delivery-option", authenticateToken, (req ,res) => {
+    const user_id = req.user.user_id;
+    const { product_id, delivery_option_id} = req.body;
 
     connection.query(
         `UPDATE cart
@@ -231,8 +261,8 @@ app.put("/cart/delivery-option",(req ,res) => {
     )
 });
 
-app.post("/orders", async (req, res) => {
-    const {user_id} = req.body;
+app.post("/orders", authenticateToken, async (req, res) => {
+    const user_id = req.user.user_id;
     connection.query(
         `SELECT
             cart.product_id,
@@ -288,6 +318,10 @@ app.post("/orders", async (req, res) => {
                                         (option) => Number(option.id) === Number(item.delivery_option_id)
                                     );
 
+                                    if (!deliveryOption) {
+                                        return reject(new Error("Invalid delivery option."));
+                                    }
+
                                     deliveryDate.setDate(
                                         deliveryDate.getDate() + deliveryOption.deliveryDays
                                     );
@@ -338,8 +372,8 @@ app.post("/orders", async (req, res) => {
     )
 });
 
-app.get("/orders/:user_id", (req, res) => {
-    const { user_id } = req.params;
+app.get("/orders", authenticateToken, (req, res) => {
+    const  user_id  = req.user.user_id;
 
     connection.query(
         `SELECT * FROM orders
@@ -357,7 +391,8 @@ app.get("/orders/:user_id", (req, res) => {
     )
 });
 
-app.get("/order-items/:order_id", (req, res) => {
+app.get("/order-items/:order_id", authenticateToken, (req, res) => {
+    const user_id = req.user.user_id;
     const{order_id} = req.params;
 
     connection.query(
@@ -374,13 +409,20 @@ app.get("/order-items/:order_id", (req, res) => {
         ON order_items.product_id = products.id
         JOIN orders
         ON order_items.order_id = orders.order_id
-        WHERE order_items.order_id = ?;`,
-        [order_id],
+        WHERE order_items.order_id = ?
+        AND orders.user_id = ?;`,
+        [order_id, user_id],
         (err, results) => {
             if (err) {
                 console.error(err);
                 res.status(500).send("Internal Server Error");
                 return;
+            }
+
+            if (results.length === 0) {
+                return res.status(404).json({
+                    message: "Order not found."
+                });
             }
 
             res.json(results);
@@ -429,6 +471,85 @@ app.get("/products/search", (req, res) => {
         }
     );
 });
+
+app.post("/signup", async(req, res) => {
+    const { name, email, password } = req.body;
+
+    connection.query(
+        `SELECT * FROM users
+        WHERE email = ?`,
+        [email],
+        async (err, results) => {
+            if(results.length > 0){
+                return res.status(400).json({
+                    message : "Email already exists."
+                });
+            }
+
+            const hashedPassword = await bcrypt.hash(password, 10);
+
+            connection.query(
+                `INSERT INTO users(name, email, password)
+                VALUES (?, ?, ?)`,
+                [name, email, hashedPassword],
+                (err, result) => {
+                    if(err) {
+                        console.error(err);
+                        return res.status(500).send("Internal Server Error");
+                    }
+
+                    res.status(201).json({
+                        message: "User registered successfully!"
+                    });
+                }
+            )
+        }
+    )
+});
+
+app.post("/login", (req, res) => {
+    const { email, password } = req.body;
+    
+    connection.query(
+        `SELECT * FROM users
+        WHERE email = ?`,
+        [email],
+        async ( err, results) => {
+            if(results.length === 0){
+                return res.status(404).json({
+                    message : "Invalid email or password."
+                });
+            }
+
+            const isMatch = await bcrypt.compare(
+                password,
+                results[0].password
+            );
+
+            if(isMatch === false){
+                return res.status(400).json({
+                    message: "Invalid email or password."
+                })
+            }
+
+            const token = jwt.sign(
+                {
+                    user_id: results[0].user_id
+                },
+                process.env.JWT_SECRET,
+                {
+                    expiresIn: "7d"
+                }
+            );
+
+            res.json({
+                message: "Login successful!",
+                token
+            });
+        }
+    )
+})
+
 app.listen(3000, () => {
   console.log("Server is running on port 3000");
 });

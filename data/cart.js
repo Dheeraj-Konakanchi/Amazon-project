@@ -24,10 +24,10 @@ export async function addToCart(productId){
     const response = await fetch("http://localhost:3000/cart", {
         method: "POST",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`
         },
         body: JSON.stringify({
-            user_id: 1,
             product_id: productId,
             quantity: 1,
             delivery_option_id: "1"
@@ -77,7 +77,11 @@ export function updateDeliveryOption(productId, deliveryOptionId){
 
 export async function loadCart() {
 
-    const response = await fetch("http://localhost:3000/cart/1");
+    const response = await fetch("http://localhost:3000/cart", {
+        headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`
+        }
+    });
 
     cart = await response.json();
 

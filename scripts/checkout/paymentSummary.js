@@ -71,20 +71,22 @@ export function renderPaymentSummary(){
           const response = await fetch('http://localhost:3000/orders',{
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${localStorage.getItem("token")}`
             },
-            body: JSON.stringify({
-              user_id: 1
-            })
           });
 
           const data = await response.json();
-          console.log(data);
+          
+          if (response.ok) {
+              console.log(data);
+              window.location.href = "orders.html";
+          } else {
+              alert(data.message);
+          }
 
         } catch (error) {
           console.log('Unexpected error. Try again later.');
         }
-        
-        window.location.href = 'orders.html';
       });
 }
