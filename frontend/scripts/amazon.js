@@ -1,4 +1,4 @@
-import {cart, addToCart, loadCart, calculateCartQuantity} from '../data/cart.js';
+import { cart, addToCart, loadCart, calculateCartQuantity } from "../data/cart.js";
 import {
     products,
     loadProductsFetch,
